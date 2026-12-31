@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<title>Tiệc Kẹo Khối</title>
+<meta name="claude:search" content="Game xếp hình 3D cho trẻ em bằng tiếng Việt. Người chơi kéo các bạn kẹo từ băng chuyền vào khay cho kín, cắt bạn quá to, phá băng, mở hộp bí ẩn và cho bạn thừa đi tắm. Có 5 thế giới kẹo nhiều màu và 3 trò chơi nhỏ. A cute candy block-fitting puzzle, like a polyomino or tangram packing game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap">
+<style>
+:root{color-scheme:light;--ui:#d4317c;--ui2:#8e1a50;--ink:#2a1540;--sun:#ffdf4a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#fbb9da;color:var(--ink);font:700 17px/1.3 "Baloo 2","Trebuchet MS",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font:inherit;color:#fff;border:3px solid #fff;background:var(--ui);border-radius:99px;min-height:48px;padding:4px 22px;cursor:pointer;box-shadow:0 4px 0 var(--ui2);touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ui2)}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+.big{color:var(--sun);-webkit-text-stroke:.2em var(--ink);paint-order:stroke fill;font-weight:800;line-height:1.1;margin:0;text-align:center}
+#hud{position:fixed;top:8px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none}
+#hud>*{pointer-events:auto}
+#pill{display:flex;align-items:center;gap:10px;background:var(--ui);border:3px solid #fff;border-radius:99px;padding:4px 16px;color:#fff;flex:0 1 380px;white-space:nowrap;font-size:16px}
+#pill b{color:var(--sun)}#bar{flex:1;height:13px;border-radius:9px;background:var(--ui2);overflow:hidden}
+#bar i{display:block;height:100%;width:0;border-radius:9px;background:#ffc93c;transition:width .4s,background .4s}
+#num{min-width:2.7em;text-align:right}
+.ic{width:48px;height:48px;padding:0;display:grid;place-items:center;flex:none}.ic svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.ic.off{opacity:.55}.grp{display:flex;gap:6px;flex:none}
+#tip{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:var(--ink);color:#fff;border:3px solid #fff;border-radius:99px;padding:6px 20px;max-width:calc(100% - 24px);width:max-content;text-align:center;pointer-events:none;line-height:1.2}
+#home{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:clamp(56px,8vh,80px) 16px 18px;pointer-events:none}
+#home button{pointer-events:auto}#home h1{font-size:clamp(46px,10vw,92px)}
+#foot{display:grid;gap:12px;justify-items:center}#play{font-size:26px;min-height:62px;padding:4px 44px}
+#lv{display:flex;gap:10px}#lv button{width:56px;height:56px;padding:0;font-size:22px;position:relative}
+#lv .ok::after{content:"";position:absolute;right:-7px;top:-9px;width:26px;height:26px;background:var(--sun);clip-path:polygon(50% 0,63% 34%,98% 35%,70% 57%,80% 91%,50% 70%,20% 91%,30% 57%,2% 35%,37% 34%)}
+#card{position:fixed;left:50%;top:44%;translate:-50% -50%;background:var(--ui);border:5px solid #fff;outline:5px solid var(--ink);border-radius:24px;padding:12px 32px 16px;text-align:center;color:#fff;font-size:clamp(20px,4vw,28px);width:max-content;max-width:88%;pointer-events:none;animation:in .45s cubic-bezier(.3,1.6,.5,1)}
+#card .big{font-size:1.4em}#card span{display:inline-block;margin-top:6px;border:2px solid #fff;border-radius:99px;padding:0 20px;font-size:16px}
+@keyframes in{from{scale:0}}
+#end{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:17vh 16px 26px;pointer-events:none}
+#end h2{font-size:clamp(44px,10vw,84px);animation:in .5s cubic-bezier(.3,1.7,.5,1)}#end div{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}#end button{pointer-events:auto;font-size:20px;min-height:56px}
+.say{position:fixed;left:0;top:0;pointer-events:none;font-size:clamp(20px,3vw,30px);white-space:nowrap;animation:say 1.7s both}
+@keyframes say{0%{opacity:0;scale:.3}14%{opacity:1;scale:1.12}22%{scale:1}80%{opacity:1;margin-top:-14px}100%{opacity:0;margin-top:-26px}}
+#cuts{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.cut{position:fixed;left:0;top:0;width:48px;height:48px;min-height:0;padding:0;font-size:22px;margin:-24px 0 0 -24px;box-shadow:none}.cut.hot{animation:hot .5s 6 alternate}@keyframes hot{to{scale:1.35}}
+#hand{position:fixed;left:0;top:0;width:58px;margin:-4px 0 0 -20px;pointer-events:none}
+#iris{position:fixed;left:50%;top:50%;width:0;height:0;translate:-50% -50%;border-radius:50%;box-shadow:0 0 0 250vmax var(--ui);pointer-events:none;transition:width .55s ease-in,height .55s ease-in}
+#iris.open{width:240vmax;height:240vmax}
+@media(max-width:560px){#pill{padding:4px 11px;gap:7px;font-size:14px}#hud{gap:5px;left:6px;right:6px}.ic{width:44px;height:44px;min-height:44px}.grp{gap:4px}#num{min-width:2.4em}#tip{font-size:16px}}
+@media(max-height:480px){#home{padding-top:44px}#home h1{font-size:44px}#foot{grid-auto-flow:column;align-items:center;gap:20px}}
+@media(prefers-reduced-motion:reduce){#card,#end h2,.cut.hot{animation:none}#iris{transition:none}}
+</style></head><body>
+<canvas id="c" aria-label="Khu vực chơi: kéo các bạn kẹo vào khay"></canvas>
+<svg id="cuts" aria-hidden="true"></svg><div id="cutb"></div><div id="says" aria-live="polite"></div>
+<div id="home"><h1 class="big">Tiệc Kẹo Khối</h1><div id="foot"><button id="play">Chơi nào!</button><div id="lv"></div></div></div>
+<div id="hud"><button class="ic" id="bHome" aria-label="Về trang chính"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M6 9v11h12V9"/></svg></button>
+<div id="pill"><b id="ln">Màn 1</b><div id="bar"><i></i></div><span id="num">0%</span></div>
+<div class="grp"><button class="ic" id="bHint" aria-label="Gợi ý"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.5 15c0-2-2.500-3-2.500-6.500a6 6 0 0112 0C18 12 15.500 13 15.500 15z"/></svg></button>
+<button class="ic" id="bRe" aria-label="Xếp lại từ đầu"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4.500 10A8 8 0 114 14"/></svg></button>
+<button class="ic" id="bSnd" aria-label="Âm thanh"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 8.500a5 5 0 010 7M19.500 6a9 9 0 010 12"/></svg></button></div></div>
+<div id="tip" hidden></div><div id="card" hidden></div>
+<div id="end" hidden><h2 class="big"></h2><div></div></div>
+<svg id="hand" hidden viewBox="0 0 58 66"><path d="M20 4c4 0 6 3 6 7v15c3-3 8-2 9 1 3-2 7-1 8 2 4-1 8 1 8 6v9c0 9-5 14-13 14H27c-6 0-9-3-12-8L6 37c-2-4 3-8 7-5l2 2V11c0-4 1-7 5-7z" fill="#fff" stroke="#2a1540" stroke-width="4" stroke-linejoin="round"/></svg>
+<div id="iris"></div>
+<script src="three.min.js"></script><script src="art.js"></script><script src="game.js"></script>
+</body></html>
