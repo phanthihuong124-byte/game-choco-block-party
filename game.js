@@ -44,10 +44,20 @@ function solve(R, C, filled, avail) {
 // ───────── Âm thanh ─────────
 let AC, master, sndOn = true, musicT = 0, beat = 0;
 try { sndOn = localStorage.getItem('tkk-snd') !== '0'; } catch (e) {}
-const wake = () => { if (!AC) { try { AC = new (window.AudioContext || webkitAudioContext)(); master = AC.createGain(); master.gain.value = sndOn ? .5 : 0; master.connect(AC.destination); musicT = AC.currentTime + .2; } catch (e) {} } else if (AC.state === 'suspended') AC.resume().catch(() => {}); };
-addEventListener('pointerdown', wake); addEventListener('keydown', wake);
-const note = (f, t = 0, d = .15, v = .2, type = 'sine', f2) => { if (!AC) return; const o = AC.createOscillator(), g = AC.createGain(), s = Math.max(AC.currentTime, 0) + t; o.type = type; o.frequency.setValueAtTime(f, s); if (f2) o.frequency.exponentialRampToValueAtTime(f2, s + d); g.gain.setValueAtTime(.0001, s); g.gain.exponentialRampToValueAtTime(v, s + .012); g.gain.exponentialRampToValueAtTime(.0001, s + d); o.connect(g).connect(master); o.start(s); o.stop(s + d + .02); };
-const hiss = (d = .3, v = .2, f = 1500) => { if (!AC) return; const n = AC.sampleRate * d | 0, b = AC.createBuffer(1, n, AC.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = AC.createBufferSource(), q = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = b; q.type = 'bandpass'; q.frequency.value = f; g.gain.value = v; s.connect(q).connect(g).connect(master); s.start(); };
+const VOL = .95;
+function wake() { // iPhone chỉ cho phát tiếng khi nhấc tay (touchend/click), nên gọi lại ở mọi thao tác
+  try {
+    if (!AC) {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback'; // vẫn có tiếng khi iPhone gạt nút im lặng
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      const lim = AC.createDynamicsCompressor(); master = AC.createGain(); master.gain.value = sndOn ? VOL : 0; master.connect(lim); lim.connect(AC.destination);
+    }
+    if (AC.state !== 'running') AC.resume().catch(() => {});
+  } catch (e) {}
+}
+for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, wake, { capture: true, passive: true });
+const note = (f, t = 0, d = .15, v = .2, type = 'sine', f2) => { if (!AC || AC.state !== 'running') return; const o = AC.createOscillator(), g = AC.createGain(), s = Math.max(AC.currentTime, 0) + t; o.type = type; o.frequency.setValueAtTime(f, s); if (f2) o.frequency.exponentialRampToValueAtTime(f2, s + d); g.gain.setValueAtTime(.0001, s); g.gain.exponentialRampToValueAtTime(v, s + .012); g.gain.exponentialRampToValueAtTime(.0001, s + d); o.connect(g).connect(master); o.start(s); o.stop(s + d + .02); };
+const hiss = (d = .3, v = .2, f = 1500) => { if (!AC || AC.state !== 'running') return; const n = AC.sampleRate * d | 0, b = AC.createBuffer(1, n, AC.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = AC.createBufferSource(), q = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = b; q.type = 'bandpass'; q.frequency.value = f; g.gain.value = v; s.connect(q).connect(g).connect(master); s.start(); };
 const SFX = {
   pick: () => note(420, 0, .12, .25, 'sine', 760), place: () => { note(300, 0, .1, .3, 'triangle', 180); note(784, .07, .16, .16); note(1047, .14, .2, .16); },
   no: () => { note(300, 0, .14, .16, 'triangle', 220); note(230, .13, .2, .16, 'triangle', 160); }, splash: () => { hiss(.45, .5, 900); note(500, .05, .3, .15, 'sine', 1300); },
@@ -56,7 +66,7 @@ const SFX = {
   win: () => [[523, 0], [659, .13], [784, .26], [1047, .39], [784, .56], [1047, .68]].forEach(([f, t]) => { note(f, t, .3, .2, 'triangle'); note(f / 2, t, .3, .12); }), jump: () => note(300, 0, .22, .2, 'sine', 800), thud: () => note(160, 0, .16, .45, 'sine', 70)
 };
 const TUNE = [523, 0, 659, 784, 0, 659, 587, 0, 523, 0, 587, 659, 0, 440, 392, 0, 440, 0, 523, 659, 0, 587, 523, 0, 587, 659, 587, 0, 392, 0, 0, 0], BASS = [262, 220, 175, 196];
-setInterval(() => { if (!AC || !sndOn || document.hidden || AC.state !== 'running') return; if (musicT < AC.currentTime) musicT = AC.currentTime + .05; while (musicT < AC.currentTime + .4) { const d = musicT - AC.currentTime, n = TUNE[beat % 32]; if (n) note(n, d, .22, .035, 'triangle'); if (beat % 4 === 0) note(BASS[(beat / 8 | 0) % 4] / 2, d, .35, .08, 'triangle'); musicT += .21; beat++; } }, 120);
+setInterval(() => { if (!AC || !sndOn || document.hidden || AC.state !== 'running') return; if (musicT < AC.currentTime) musicT = AC.currentTime + .05; while (musicT < AC.currentTime + .4) { const d = musicT - AC.currentTime, n = TUNE[beat % 32]; if (n) note(n, d, .22, .09, 'triangle'); if (beat % 4 === 0) note(BASS[(beat / 8 | 0) % 4] / 2, d, .35, .13, 'triangle'); musicT += .21; beat++; } }, 120);
 
 // ───────── Dựng cảnh 3D ─────────
 let R;
@@ -333,7 +343,7 @@ function thanks() {
 function show(name) { const p = mode === 'play'; $('home').hidden = mode !== 'home'; $('pill').style.visibility = mode === 'home' ? 'hidden' : ''; $('bHome').style.visibility = mode === 'home' ? 'hidden' : ''; $('bHint').hidden = $('bRe').hidden = !p; $('bar').hidden = $('num').hidden = !p; $('pill').style.flex = p ? '' : '0 0 auto'; if (name) $('ln').textContent = name; tip(''); }
 $('bHome').onclick = () => go(home); $('bRe').onclick = () => mode === 'play' && go(() => startLevel(lvl)); $('bHint').onclick = () => { noHand(); hint(); };
 const sndUI = () => { $('bSnd').classList.toggle('off', !sndOn); $('bSnd').setAttribute('aria-pressed', sndOn); }; sndUI();
-$('bSnd').onclick = () => { sndOn = !sndOn; if (master) master.gain.value = sndOn ? .5 : 0; try { localStorage.setItem('tkk-snd', sndOn ? '1' : '0'); } catch (e) {} sndUI(); };
+$('bSnd').onclick = () => { sndOn = !sndOn; if (master) master.gain.value = sndOn ? VOL : 0; if (sndOn) SFX.magic(); try { localStorage.setItem('tkk-snd', sndOn ? '1' : '0'); } catch (e) {} sndUI(); };
 const zs = Array.from({ length: 10 }, () => { const s = new THREE.Sprite(zMat); s.renderOrder = 9; s.visible = false; scene.add(s); return s; });
 function resize() { const op = port, w = innerWidth, h = innerHeight; if (!w || !h) return; W = w; Hh = h; port = W / Hh < .95; R.setSize(W, Hh, false); cam.aspect = W / Hh; cam.updateProjectionMatrix();
   if (mode === 'play' && st) { if (op !== port) { const keepP = st.pcs, o = st; keepP.forEach(p => world.remove(p.g)); newWorldKeep(o, keepP); } else { layout(); setCam(L.home, true); } drag = null; arrange(); guide(); } else if (mode === 'home' && world && op !== port) home(); }
