@@ -1,0 +1,19 @@
+{
+  "name": "Tiệc Kẹo Khối",
+  "short_name": "Kẹo Khối",
+  "description": "Game xếp khối kẹo 3D cho bé",
+  "lang": "vi",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fbb9da",
+  "theme_color": "#d4317c",
+  "categories": ["games", "kids"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
